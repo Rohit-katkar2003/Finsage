@@ -1,7 +1,11 @@
 from __future__ import annotations
-import json, logging, time
-from ..schemas import AgentState
+
+import json
+import logging
+import time
+
 from ..client import LLMClient
+from ..schemas import AgentState
 
 log = logging.getLogger(__name__)
 CLIENT = LLMClient()
@@ -17,7 +21,7 @@ STRICT RULES:
 4. Tailor tone and framing to the user's risk profile.
 5. End with this exact line:
    "This is not financial advice."
-6. Be concise: 150–300 words. Use short paragraphs or bullets.
+6. Be concise: 150–30 words. Use short paragraphs or bullets.
 
 You will be given a JSON blob. Treat it as ground truth."""
 
@@ -28,6 +32,8 @@ def _build_context(state: AgentState) -> str:
         "intent": state.get("intent"),
         "tickers": state.get("tickers"),
         "risk_profile": state.get("risk_profile"),
+        "history": (state.get("history") or [])[-3:],
+        "plan": state.get("plan") or [],
         "market_data": {
             t: {k: v for k, v in d.items() if k != "prices"}
             for t, d in (state.get("market_data") or {}).items()
@@ -56,7 +62,7 @@ def generator_node(state: AgentState):
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": user_block},
             ],
-            temperature=0.2, max_tokens=500,
+            temperature=0.2, max_tokens=400,
         )
     except Exception as e:
         log.exception("generator failed: %s", e)

@@ -1,6 +1,3 @@
-from __future__ import annotations
-from ..schemas import AgentState 
-    #!/usr/bin/env python3
 """
 Production-ready input guardrails for LLM agents.
 
@@ -11,13 +8,19 @@ Layers:
   4. Prompt injection-> regex blocklist on de-obfuscated text
   5. Decision        -> block / redact / allow
 
-Zero external dependencies. Python 3.9+.
+Zero external dependencies.
 """
 
+from __future__ import annotations
+
 import re
+import time
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Literal
+
+from ..config import get_settings
+from ..schemas import AgentState
 
 # =====================================================================
 # 1. SANITIZATION
@@ -347,21 +350,32 @@ class InputGuardrail:
 
 
 # =====================================================================
-# 6. DEMO / SELF-TEST
+# 6. GRAPH NODE ADAPTER
 # =====================================================================
 
 
-import time 
-
 def InputGuardrailNode(state: AgentState):
+    s = get_settings()
     guard = InputGuardrail(
-        max_chars=4096,
+        max_chars=s.MAX_QUERY_CHARS,
         block_on_pii=False,       # redact PII instead of blocking
         block_on_secrets=True,
         block_on_injection=True,
     )
 
     raw = state.get("input_query", "") or ""
+
+    # Too-short queries waste an LLM round trip; reject before routing.
+    if not raw or len(raw.strip()) < s.MIN_QUERY_CHARS:
+        return {
+            "blocked": True,
+            "block_reason": f"Query must be at least {s.MIN_QUERY_CHARS} characters",
+            "query": "",
+            "started_at": time.time(),
+            "trace": [{"node": "input_guardrails", "t": time.time(),
+                       "action": "block", "reason": "too_short"}],
+        }
+
     result = guard.scan(raw)
 
     if not result.allowed:

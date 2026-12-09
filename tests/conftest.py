@@ -10,13 +10,23 @@ import pytest
 # make `app` importable when running pytest from repo root
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-# force test env BEFORE app.config imports
-os.environ.setdefault("LOG_DIR", "./.test_logs")
-os.environ.setdefault("MODEL_URL", "http://localhost:9999")
-os.environ.setdefault("LLM_MODEL", "test-llm")
-os.environ.setdefault("EMBEDDING_MODEL", "test-embed")
-os.environ.setdefault("CLASSIFICATION_MODEL", "test-classify")
-os.environ.setdefault("GUARDRAIL_LLM_ENABLED", "false")
+# Force test env BEFORE app.config imports. `app.config` runs load_dotenv(),
+# so a real local `.env` would leak into tests — assign, never setdefault.
+TEST_ENV = {
+    "LOG_DIR": "./.test_logs",
+    "MODEL_URL": "http://localhost:9999",
+    "LLM_MODEL": "test-llm",
+    "EMBEDDING_MODEL": "test-embed",
+    "CLASSIFICATION_MODEL": "test-classify",
+    "RERANKER_MODEL": "test-rerank",
+    "GUARDRAIL_LLM_ENABLED": "false",
+    "GUARDRAIL_FAIL_OPEN": "true",
+    "GUARDRAIL_BLOCK_CONFIDENCE": "0.8",
+    "MAX_QUERY_CHARS": "5000",
+    "MIN_QUERY_CHARS": "3",
+    "NEWS_API": "",
+}
+os.environ.update(TEST_ENV)
 
 
 @pytest.fixture

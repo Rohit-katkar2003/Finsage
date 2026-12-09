@@ -76,3 +76,15 @@ class TestNode:
         out = InputGuardrailNode(base_state)
         assert out["blocked"] is False
         assert out["query"]
+
+    def test_node_rejects_too_short(self, base_state):
+        """Sub-threshold queries are rejected before any LLM call."""
+        base_state["input_query"] = "hi"
+        out = InputGuardrailNode(base_state)
+        assert out["blocked"] is True
+        assert out["query"] == ""
+        assert "characters" in out["block_reason"]
+
+    def test_node_rejects_empty(self, base_state):
+        base_state["input_query"] = ""
+        assert InputGuardrailNode(base_state)["blocked"] is True

@@ -1,55 +1,13 @@
-import requests
+import httpx, time
+URL = "https://oversceptical-nonengrossingly-paula.ngrok-free.dev"
+MODEL = "hf.co/Rohit-Katkar2003/mistral-7b-100steps-gguf:Q4_K_M"
+H = {"ngrok-skip-browser-warning": "1"}
 
-# OLLAMA_URL = "https://6d73-34-31-56-191.ngrok-free.app/llama-serve/v1/rerank"
-# RERANKER_MODEL = "hf.co/gpustack/bge-reranker-v2-m3-GGUF:Q4_K_M"
+print(httpx.get(f"{URL}/", headers=H, timeout=15).text[:200])             # proxy alive?
+print(httpx.get(f"{URL}/ollama/api/tags", headers=H, timeout=15).text[:300])  # ollama alive, model listed?
 
-# res = requests.post(
-#     OLLAMA_URL,
-#     json={
-#         "model": "gpustack/bge-reranker-v2-m3-GGUF:Q4_K_M",
-#         "query": "What is P/E ratio?",
-#         "documents": [
-#             "P/E is a valuation ratio.",
-#             "The weather is sunny today.",
-#             "Price-to-earnings compares share price to earnings per share.",
-#         ],
-#         "top_n": 3,
-#     },
-#     timeout=120,
-# )
-# print(res.status_code)
-# print(res.text) 
-
-
-def generate(messages:list[dict] , temperature:float=0.1,max_tokens:int=512): 
-        llm_model = "hf.co/Rohit-Katkar2003/mistral-7b-100steps-gguf:Q4_K_M" 
-
-        prompt = "\n\n".join(
-            f"{message['role']}: {message['content']}"
-            for message in messages
-        )
-        payload = {
-            "model": llm_model,
-            "prompt": prompt,
-            "stream": False,
-            "options": {
-                "temperature": temperature , 
-                "max_tokens":max_tokens
-            },
-        }
-        # print(f"LLM MODEL : {llm_model}")
-        # print(f"LLM MODEL URL : {self.LLM_model_url}")
-        response = requests.post(
-            "https://3adb-34-31-56-191.ngrok-free.app/ollama/api/generate",
-            json=payload,
-        )
-
-        # response.raise_for_status()
-
-        data = response.json()
-        print(data)
-        return data.get("response", "") 
-
-if __name__ == "__main__": 
-    res = generate(messages=[{"role":"system" , "content":"you are expert ai assistant"} , {"role":"user" , "content":"what is ML?"}])
-    print(res)
+t = time.time()
+r = httpx.post(f"{URL}/ollama/api/generate", headers=H, timeout=300,
+               json={"model": MODEL, "prompt": "Say hi", "stream": False,
+                     "options": {"num_predict": 10}})
+print(round(time.time() - t, 1), "s", r.status_code, r.text[:300])

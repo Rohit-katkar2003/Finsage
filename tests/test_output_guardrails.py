@@ -31,3 +31,27 @@ def test_low_confidence_when_no_market_data(base_state):
     base_state["verification"] = {"ok": True}
     out = output_guardrails_node(base_state)
     assert out["confidence"] <= 0.4
+
+
+def test_verified_without_citation_is_medium(base_state):
+    """Plausible but unattributed -> medium, not high."""
+    base_state["answer"] = "It looks stable."
+    base_state["intent"] = "conceptual"
+    base_state["verification"] = {"ok": True, "unsupported": []}
+    assert output_guardrails_node(base_state)["confidence"] == 0.7
+
+
+def test_failed_verification_is_low(base_state):
+    """A rejected answer stays low even though it happens to be cited."""
+    base_state["answer"] = "It is up 12% [yfinance:AAPL]."
+    base_state["intent"] = "conceptual"
+    base_state["verification"] = {"ok": False, "unsupported": ["12"]}
+    assert output_guardrails_node(base_state)["confidence"] == 0.6
+
+
+def test_no_data_penalty_only_applies_to_data_intents(base_state):
+    """A conceptual answer needs no market data, so it is not penalised."""
+    base_state["answer"] = "A P/E ratio compares price to earnings [wiki:investopedia]."
+    base_state["intent"] = "conceptual"
+    base_state["verification"] = {"ok": True, "unsupported": []}
+    assert output_guardrails_node(base_state)["confidence"] >= 0.9

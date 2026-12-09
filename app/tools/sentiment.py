@@ -1,5 +1,8 @@
 from __future__ import annotations
-import json, logging, re
+
+import json
+import logging
+
 from ..client import LLMClient
 
 log = logging.getLogger(__name__)
@@ -32,9 +35,11 @@ def score_news(news: list[dict]) -> dict:
         raw = raw.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
         data = json.loads(raw)
         labels = {it.get("i"): it for it in data.get("items", [])}
-        for i, n in enumerate(trimmed):
+        # writes the per-item label back onto the caller's dicts so
+        # generator_node / output_guardrails can read `news[i]["sentiment"]`.
+        for i, _ in enumerate(trimmed):
             lbl = labels.get(i, {"label": "neutral", "score": 0.0})
-            news[i]["sentiment"] = lbl 
+            news[i]["sentiment"] = lbl
 
         log.info(f"Sentiment Data : {data}")
         return {

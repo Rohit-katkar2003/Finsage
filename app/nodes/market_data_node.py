@@ -1,5 +1,8 @@
 from __future__ import annotations
-import time , logging 
+
+import logging
+import time
+
 from ..schemas import AgentState
 from ..tools import fetch_market_data
 

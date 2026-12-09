@@ -1,8 +1,11 @@
 from __future__ import annotations
-import logging, os
-from typing import Any
+
+import logging
+import os
+
 import yfinance as yf
-from ..config import get_settings 
+
+from ..config import get_settings
 
 log = logging.getLogger(__name__)
 
@@ -63,5 +66,6 @@ def fetch_news(tickers: list[str], query: str = "", limit_per: int = 6) -> list[
     for n in news:
         k = (n.get("title") or "").strip().lower()
         if k and k not in seen:
-            seen.add(k); out.append(n)
+            seen.add(k)
+            out.append(n)
     return out[:20]

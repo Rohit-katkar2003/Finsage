@@ -1,7 +1,10 @@
 from __future__ import annotations
+
 import time
+
 from ..schemas import AgentState
 from ..tools import compute_metrics
+
 
 def calculator_node(state: AgentState):
     market = state.get("market_data") or {}

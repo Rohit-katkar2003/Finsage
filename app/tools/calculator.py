@@ -1,6 +1,8 @@
 from __future__ import annotations
+
 import math
 from statistics import mean, pstdev
+
 
 def _ret(series: list[float]) -> float | None:
     if len(series) < 2 or series[0] == 0:
@@ -39,11 +41,12 @@ def rsi(prices: list[float], window: int = 14) -> float | None:
     gains, losses = [], []
     for i in range(1, len(prices)):
         d = prices[i] - prices[i-1]
-        gains.append(max(d, 0.0)); losses.append(max(-d, 0.0))
-    g, l = mean(gains[-window:]), mean(losses[-window:])
-    if l == 0:
+        gains.append(max(d, 0.0))
+        losses.append(max(-d, 0.0))
+    avg_gain, avg_loss = mean(gains[-window:]), mean(losses[-window:])
+    if avg_loss == 0:
         return 100.0
-    rs = g / l
+    rs = avg_gain / avg_loss
     return 100 - (100 / (1 + rs))
 
 def compute_metrics(market: dict) -> dict:

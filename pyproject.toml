@@ -9,7 +9,7 @@ addopts = "-ra --strict-markers --cov=app --cov-report=term-missing --cov-report
 asyncio_mode = "auto"
 
 [tool.coverage.run]
-omit = ["app/main.py", "app/api.py", "tests/*"]
+omit = ["app/main.py", "tests/*"]
 
 [tool.coverage.report]
 exclude_lines = [

@@ -1,21 +1,23 @@
-from langgraph.graph import StateGraph, START, END
-from ..schemas import AgentState
+from langgraph.graph import END, START, StateGraph
+
 from ..nodes import (
-    memory_load_node,
     InputGuardrailNode,
+    calculator_node,
+    fallback_node,
+    generator_node,
     intent_classification,
+    market_data_node,
+    memory_load_node,
+    memory_save_node,
+    news_node,
+    output_guardrails_node,
+    planner_node,
     query_rewrite,
     risk_profiler_node,
-    market_data_node,
-    news_node,
     sentiment_node,
-    calculator_node,
-    generator_node,
     verification_node,
-    fallback_node,
-    output_guardrails_node,
-    memory_save_node,
 )
+from ..schemas import AgentState
 
 
 def guardrail_route(state: AgentState) -> str:
@@ -25,11 +27,25 @@ def guardrail_route(state: AgentState) -> str:
 def data_route(state: AgentState) -> str:
     """Where to go after query_rewriter + risk_profiler."""
     intent = state.get("intent")
-    if intent in ("live_data", "multi_step"):
+    if intent == "multi_step":
+        return "plan"          # decompose first, then fetch per step
+    if intent == "live_data":
         return "market"
     if intent == "document":
         return "news"          # RAG skipped → at least pull news
     return "generate"          # conceptual → straight to LLM
+
+
+def plan_route(state: AgentState) -> str:
+    """After the planner: run a step, or finish if the plan is exhausted."""
+    return "market" if state.get("plan_step") else "generate"
+
+
+def after_data_route(state: AgentState) -> str:
+    """After a data pass: next plan step, or generate the final answer."""
+    if state.get("intent") == "multi_step" and not state.get("plan_exhausted"):
+        return "plan"
+    return "generate"
 
 
 def verify_route(state: AgentState) -> str:
@@ -50,6 +66,7 @@ def build_graph():
     g.add_node("query_rewriter", query_rewrite)
     g.add_node("risk_profiler", risk_profiler_node)
 
+    g.add_node("planner", planner_node)
     g.add_node("market_data", market_data_node)
     g.add_node("news", news_node)
     g.add_node("sentiment", sentiment_node)
@@ -76,13 +93,23 @@ def build_graph():
     g.add_conditional_edges(
         "risk_profiler",
         data_route,
-        {"market": "market_data", "news": "news", "generate": "generate"},
+        {"market": "market_data", "news": "news",
+         "plan": "planner", "generate": "generate"},
+    )
+
+    # multi_step: plan -> fetch -> plan -> fetch -> ... -> generate
+    g.add_conditional_edges(
+        "planner", plan_route,
+        {"market": "market_data", "generate": "generate"},
     )
 
     g.add_edge("market_data", "news")
     g.add_edge("news", "sentiment")
     g.add_edge("sentiment", "calculator")
-    g.add_edge("calculator", "generate")
+    g.add_conditional_edges(
+        "calculator", after_data_route,
+        {"plan": "planner", "generate": "generate"},
+    )
 
     g.add_edge("generate", "verify")
     g.add_conditional_edges(
@@ -97,8 +124,16 @@ def build_graph():
 
 graph = build_graph() 
 
-png_image = graph.get_graph().draw_mermaid_png()
-with open("Graph_dig.png","wb") as f: 
-    f.write(png_image) 
+def render_graph_png(path: str = "Graph_dig.png") -> str:
+    """Write a PNG of the compiled graph.
+
+    Kept off the import path so importing `app.graph.builder` has no
+    filesystem side effects (it used to rewrite the PNG on every import).
+    """
+    png_image = graph.get_graph().draw_mermaid_png()
+    with open(path, "wb") as f:
+        f.write(png_image)
+    return path
+
 
     

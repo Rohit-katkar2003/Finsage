@@ -1,7 +1,10 @@
 from __future__ import annotations
+
 import time
+
 from ..schemas import AgentState
 from ..tools import score_news
+
 
 def sentiment_node(state: AgentState):
     news = state.get("news") or []
